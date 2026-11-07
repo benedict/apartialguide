@@ -609,7 +609,7 @@ function furniture(tags: Tags): string | undefined {
 	return undefined;
 }
 
-function noun(tags: Tags, walker = true): string {
+export function noun(tags: Tags, walker = true): string {
 	const fitted = walker ? furniture(tags) : undefined;
 	if (fitted) return fitted;
 	const use = currentUse(tags, walker) ?? kind(tags, walker);
