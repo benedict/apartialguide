@@ -3,7 +3,7 @@ import { destination } from '../geo';
 import type { Scene } from '../scene';
 import { facts } from '../testing/facts';
 import { SyntheticMap } from '../testing/synthetic';
-import { arrowOf, comingTo, easyRead, PICTURES } from './easyread';
+import { arrowOf, comingTo, compileEasy, easyRead, PICTURES } from './easyread';
 
 // Invented places and things: no real place.
 const O = SyntheticMap.ORIGIN;
@@ -209,5 +209,38 @@ describe('easyRead', () => {
 		});
 		// At the tram stop, its platform and its own name are not told again as things here.
 		expect(texts(s).join(' ')).not.toMatch(/platform|called Inventa/);
+	});
+
+	it('compiles a place with one way line to each exit, in its order, naming no place by its id', () => {
+		const ahead = { a: { names: ['Other Lane'] }, b: { names: [], end: true } };
+		const easy = compileEasy(scene(), (to) => ahead[to as 'a' | 'b']);
+		expect(easy.lines.map((l) => l.text)).toEqual(['You are on Inventa Road.', 'You can go:']);
+		expect(easy.ways).toEqual([
+			{ text: 'North. Along Inventa Road. You will come to Other Lane.', picture: PICTURES.ways },
+			{ text: 'South. Along a path. The path ends there.', picture: PICTURES.ways }
+		]);
+		expect(JSON.stringify(easy)).not.toMatch(/"(a|b)"/);
+	});
+
+	it('compiles the one way back from the end of a street', () => {
+		const easy = compileEasy(
+			scene({ kind: 'junction', exits: [{ label: 'south', to: 'b', street: 'Inventa Road' }] })
+		);
+		expect(easy.lines.map((l) => l.text)).toEqual(['You are at the end of Inventa Road.']);
+		expect(easy.ways).toEqual([{ text: 'You can only go back: south.', picture: PICTURES.end }]);
+	});
+
+	it('never tells a way into a mine, nor says a way comes to one', () => {
+		const s = scene({
+			beats: [
+				thing('node/1', { man_made: 'adit', name: 'Inventa Level' }),
+				thing('node/2', { historic: 'mine_shaft' }, 12),
+				thing('way/3', { building: 'yes', name: 'Old Inventa Mine' }, 14)
+			]
+		});
+		expect(texts(s).join(' ')).not.toMatch(/Inventa Level|Inventa Mine|shaft|adit|mine/i);
+		expect(comingTo(s).names).toEqual(['Inventa Road']);
+		const lines = easyRead(scene(), () => ({ names: ['Inventa Level'] }));
+		expect(lines.at(-2)?.text).toBe('North. Along Inventa Road.');
 	});
 });

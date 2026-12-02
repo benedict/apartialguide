@@ -4,6 +4,16 @@ What has changed in A Partial Guide, newest first. Each day has lines **for walk
 
 Add to it with each change worth telling: a line for walkers where a walker would notice, a line under the hood where only the code changed. The front page shows the latest three days that have lines for walkers.
 
+## 2026-12-02
+
+### For walkers
+
+- Easy Read: type `easy read`, or tick it in Settings, and each place is told in short sentences, one to a line, with a picture beside each, and the ways on as buttons, each with an arrow pointing the way it goes and what it comes to: “East. Along Maresfield. You will come to Chepstow Road.” It says less than Guide, never more. `easy read off` lets it go.
+
+### Under the hood
+
+- `render/easyread.ts` (the spike, finished): `compileWorld` gives every place its Easy Read (`easy`: its lines, then one way line to each exit in order, so no place is named by its id and tiles keep it), from one look at each place, each way told from the next place's own data (`comingTo`). Never a way into a mine, nor a way said to come to one; `wordsAmiss` and `pointsToMine` read Easy Read too. The pictures are OpenMoji's (CC BY-SA 4.0, `static/openmoji/`, credited on About), carried in the page as data URIs; the reader's choice is kept in their browser (`browser/easyread.ts`). Addiscombe's single page grows by about 125 KB.
+
 ## 2026-11-24
 
 ### For walkers

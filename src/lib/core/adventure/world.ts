@@ -3,6 +3,14 @@ import type { LatLon } from '../geo';
 import type { Level } from '../valuegrid';
 import type { Beyond } from '../render/beyond';
 import type { Narrator } from '../narrator';
+import {
+	comingTo,
+	easyHere,
+	easyWays,
+	type Ahead,
+	type CompiledEasy,
+	type EasyHere
+} from '../render/easyread';
 import type { Part, Telling, Thing } from '../render/renderer';
 import type { StopId } from '../stops';
 import { looksBroken, NAME_KEY } from '../tensions';
@@ -44,6 +52,8 @@ export interface CompiledStop {
 	hidden?: { lines: string[]; things: Thing[] };
 	/** The template's telling, where prose written ahead of time is told instead: for plainly. */
 	plain?: Telling;
+	/** The place in Easy Read (`easy read`): its lines, then one way line to each exit, in order. */
+	easy?: CompiledEasy;
 }
 
 /** A stop on the map that TfL has live arrivals for. */
@@ -154,6 +164,10 @@ export function compileWorld(
 ): AdventureWorld {
 	const stops: Record<StopId, CompiledStop> = {};
 	const names = new Map<StopId, { said: string; street?: boolean }[]>();
+	// Easy Read's ways say what each comes to, from the next place's own data: told once every place
+	// is known (`comingTo`), after the one look at each.
+	const ahead = new Map<StopId, Ahead>();
+	const easy = new Map<StopId, EasyHere>();
 	for (const stop of narrator.graph.all()) {
 		if (options.include && !options.include(stop.id)) continue;
 		const { room, plan, scene, inView } = narrator.visit(stop.id)!;
@@ -204,7 +218,11 @@ export function compileWorld(
 			...(beneath.length ? { beneath } : {}),
 			...(levels.length ? { levels } : {})
 		};
+		ahead.set(stop.id, comingTo(scene));
+		easy.set(stop.id, easyHere(scene));
 	}
+	for (const [id, here] of easy)
+		stops[id].easy = easyWays(here, (i) => ahead.get(stops[id].exits[i].to));
 	// How many distinct names in the whole map share each word: a word in few is distinctive.
 	const shared = new Map<string, Set<string>>();
 	for (const list of names.values())

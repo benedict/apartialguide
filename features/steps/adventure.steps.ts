@@ -175,7 +175,8 @@ Given('the reader starts part way along Long Street', function (this: NarratorWo
 	s.started = start;
 });
 
-const replyText = (r?: Reply) => [r?.title, ...(r?.lines ?? [])].join('\n');
+const replyText = (r?: Reply) =>
+	[r?.title, ...(r?.lines ?? []), ...(r?.easy ?? []).map((l) => l.text)].join('\n');
 
 When('the game begins', function (this: NarratorWorld) {
 	const s = state(this);
@@ -409,3 +410,22 @@ Then('the page is coloured {string}', function (this: NarratorWorld, theme: stri
 Then('the page keeps its colours', function (this: NarratorWorld) {
 	assert.equal(state(this).reply!.theme, undefined);
 });
+
+Then('the page keeps Easy Read on', function (this: NarratorWorld) {
+	assert.equal(state(this).reply!.easyRead, true);
+});
+
+Then('the page keeps Easy Read off', function (this: NarratorWorld) {
+	assert.equal(state(this).reply!.easyRead, false);
+});
+
+Then(
+	'there is a button to go {string}, its arrow pointing {int} degrees from north',
+	function (this: NarratorWorld, way: string, arrow: number) {
+		const buttons = (state(this).reply!.easy ?? []).flatMap((l) => (l.go ? [l.go] : []));
+		assert.ok(
+			buttons.some((b) => b.command === `go ${way}` && b.arrow === arrow),
+			JSON.stringify(buttons)
+		);
+	}
+);

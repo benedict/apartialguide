@@ -1,15 +1,18 @@
+import { isMineEntry } from '../entries';
 import { distance, distanceToPolyline } from '../geo';
 import { groupBySubject, type Fact } from '../facts';
 import type { Tags } from '../osm';
 import type { Scene } from '../scene';
 import { looksBroken } from '../tensions';
 import { noun } from './adventure';
+import { arrowOf } from './arrows';
 
 /**
  * An Easy Read telling of a place, after Mencap's guidance: one short sentence to a line, everyday
- * words, a picture beside each, the ways on as a list. A spike, beside the template and Guide:
- * it says less than they do, never more, and every name in it is the map's, as found. A name that
- * reads as broken, or a thing it cannot say plainly, is left out rather than mended.
+ * words, a picture beside each, the ways on as buttons. Beside the template and Guide, it says less
+ * than they do, never more, and every name in it is the map's, as found. A name that reads as
+ * broken, or a thing it cannot say plainly, is left out rather than mended; a way into a mine is
+ * left out altogether, and no way is said to come to one.
  */
 export interface EasyLine {
 	text: string;
@@ -153,6 +156,7 @@ function things(scene: Scene, stop?: string): EasyLine[] {
 	let within: EasyLine | undefined;
 	for (const b of scene.beats) {
 		const t = tagsOf(b.facts);
+		if (isMineEntry(t)) continue;
 		const picture = pictureOf(t);
 		// A tram line: trams run here, whatever the line's name on the map.
 		if (t.railway === 'tram') {
@@ -211,28 +215,7 @@ function things(scene: Scene, stop?: string): EasyLine[] {
 	return within ? [within, ...told] : told;
 }
 
-/** The ways on, one to a line. */
-const POINTS = [
-	'north',
-	'north-north-east',
-	'north-east',
-	'east-north-east',
-	'east',
-	'east-south-east',
-	'south-east',
-	'south-south-east',
-	'south',
-	'south-south-west',
-	'south-west',
-	'west-south-west',
-	'west',
-	'west-north-west',
-	'north-west',
-	'north-north-west'
-];
-
-/** An exit's arrow, in degrees from north, from the compass point it is named by. */
-export const arrowOf = (label: string) => POINTS.indexOf(label.replace(/\s*\(.*$/, '')) * 22.5;
+export { arrowOf } from './arrows';
 
 /** Places the map names that a walker is in, not beside. */
 const SETTLEMENTS = new Set(['suburb', 'neighbourhood', 'quarter', 'village', 'town']);
@@ -248,7 +231,13 @@ export function comingTo(scene: Scene): Ahead {
 	const named = scene.beats
 		.map((b) => tagsOf(b.facts))
 		.filter(
-			(t) => t.name && !looksBroken(t.name) && t.railway !== 'tram' && !t.highway && !!pictureOf(t)
+			(t) =>
+				t.name &&
+				!looksBroken(t.name) &&
+				!isMineEntry(t) &&
+				t.railway !== 'tram' &&
+				!t.highway &&
+				!!pictureOf(t)
 		)
 		.map((t) => t.name);
 	const names = [
@@ -282,39 +271,81 @@ function nearTramStop(scene: Scene): string | undefined {
 	return undefined;
 }
 
-function ways(scene: Scene, ahead?: (to: string) => Ahead | undefined): EasyLine[] {
+/**
+ * A place in Easy Read as the world carries it: its lines, then one way line to each exit, in the
+ * exits' order, so the page can make each a button for that exit without naming any place by its id.
+ */
+export interface CompiledEasy {
+	lines: { text: string; picture: string }[];
+	ways: { text: string; picture: string }[];
+}
+
+/**
+ * A place in Easy Read before its ways are told: what is said here, and what the ways need to be
+ * told once every place's `comingTo` is known, so a whole map is looked at once, not twice.
+ */
+export interface EasyHere {
+	lines: { text: string; picture: string }[];
+	/** Every name already told here, so a way is not said to come to one of them. */
+	told: string[];
+	/** The way ends here, and the one exit only goes back. */
+	end: boolean;
+	exits: { label: string; street?: string }[];
+}
+
+export function easyHere(scene: Scene): EasyHere {
+	const end = scene.kind === 'junction' && scene.exits.length === 1;
+	return {
+		lines: [
+			where(scene),
+			...things(scene, tramStop(scene)),
+			...(!end && scene.exits.length ? [{ text: 'You can go:', picture: PICTURES.ways }] : [])
+		],
+		told: [...toldAt(scene)].filter(Boolean),
+		end,
+		exits: scene.exits.map(({ label, street }) => ({ label, ...(street ? { street } : {}) }))
+	};
+}
+
+/** The ways on, one to each exit, each saying what it comes to (`ahead`, by the exit's place). */
+export function easyWays(here: EasyHere, ahead: (exit: number) => Ahead | undefined): CompiledEasy {
 	const along = (street?: string) => (street && !looksBroken(street) ? street : 'a path');
-	const told = toldAt(scene);
-	if (scene.kind === 'junction' && scene.exits.length === 1)
-		return [
-			{
-				text: `You can only go back: ${scene.exits[0].label}.`,
-				picture: PICTURES.end,
-				go: { to: scene.exits[0].to, arrow: arrowOf(scene.exits[0].label) }
-			}
-		];
-	return [
-		{ text: 'You can go:', picture: PICTURES.ways },
-		...scene.exits.map((e) => {
+	const told = new Set(here.told);
+	if (here.end)
+		return {
+			lines: here.lines,
+			ways: [{ text: `You can only go back: ${here.exits[0].label}.`, picture: PICTURES.end }]
+		};
+	return {
+		lines: here.lines,
+		ways: here.exits.map((e, i) => {
 			const way = along(e.street);
-			const next = ahead?.(e.to);
+			const next = ahead(i);
 			const said = [`${capitalise(e.label)}.`, `Along ${way}.`];
 			if (next?.end)
 				said.push(`The ${e.street && way === e.street ? 'street' : 'path'} ends there.`);
 			else {
-				const name = next?.names.find((n) => n !== e.street && !told.has(n));
+				const name = next?.names.find(
+					(n) => n !== e.street && !told.has(n) && !isMineEntry({ name: n })
+				);
 				if (name) said.push(`You will come to ${name}.`);
 			}
-			return {
-				text: said.join(' '),
-				picture: PICTURES.ways,
-				go: { to: e.to, arrow: arrowOf(e.label) }
-			};
+			return { text: said.join(' '), picture: PICTURES.ways };
 		})
-	];
+	};
 }
 
-/** A place told in Easy Read. */
+export const compileEasy = (scene: Scene, ahead?: (to: string) => Ahead | undefined) =>
+	easyWays(easyHere(scene), (i) => ahead?.(scene.exits[i].to));
+
+/** A place told in Easy Read, each way a button to the place it leads to. */
 export function easyRead(scene: Scene, ahead?: (to: string) => Ahead | undefined): EasyLine[] {
-	return [where(scene), ...things(scene, tramStop(scene)), ...ways(scene, ahead)];
+	const { lines, ways } = compileEasy(scene, ahead);
+	return [
+		...lines,
+		...ways.map((w, i) => ({
+			...w,
+			go: { to: scene.exits[i].to, arrow: arrowOf(scene.exits[i].label) }
+		}))
+	];
 }
