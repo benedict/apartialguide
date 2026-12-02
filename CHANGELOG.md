@@ -4,6 +4,12 @@ What has changed in A Partial Guide, newest first. Each day has lines **for walk
 
 Add to it with each change worth telling: a line for walkers where a walker would notice, a line under the hood where only the code changed. The front page shows the latest three days that have lines for walkers.
 
+## 2026-12-02
+
+### Under the hood
+
+- `npm run narrate:trial` (and the Trial drafting workflow, by hand) tries a Gemini model on at most five busier stops before any round: the tokens each call really used, the cost at prices given on the day (`GEMINI_PRICE_INPUT`, `GEMINI_PRICE_OUTPUT`, never kept in the code), the drafts beside the prose kept now and what the guards refused, and the round those stops stand for, scaled from them. It stores nothing. `GeminiProse` (`server/gemini.ts`) asks Google directly with `GEMINI_API_KEY` and keeps each call's tokens; `npm run compare` takes `gemini:<id>`. The Narrate workflow still writes with Claude alone, so About stays true.
+
 ## 2026-11-24
 
 ### For walkers

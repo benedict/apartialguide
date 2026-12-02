@@ -113,6 +113,15 @@ describe('the workflows', () => {
 		expect(pages.NARRATION_PATH).toBeTruthy();
 	});
 
+	it('try a model on the same world the prose is written for, storing nothing and committing nothing', () => {
+		expect(worldEnv('trial.yml')).toEqual(worldEnv('narrate.yml'));
+		const trial = readFileSync('.github/workflows/trial.yml', 'utf8');
+		expect(trial).toContain('contents: read');
+		expect(trial).not.toMatch(/git (commit|push)/);
+		expect(trial).toContain('GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}');
+		expect(trial).toContain('run: |\n          npm run narrate:trial');
+	});
+
 	it('publish the site in tiles, and check that it plays as served', () => {
 		const pages = readFileSync('.github/workflows/deploy.yml', 'utf8');
 		expect(pages).toMatch(/SITE_DIR: site\n[^]*?run: npm run export/);

@@ -3,8 +3,8 @@
  * how many the guards refused and why, then each stop's template beside each model's prose. Nothing
  * is stored; the narration store is untouched. For choosing a model, not for writing the walk.
  *   MODELS="deepseek/deepseek-chat,qwen/qwen-2.5-72b-instruct,claude:claude-haiku-5-5" COMPARE_LIMIT=25 npm run compare
- * A model named "claude:<id>" is asked directly (ANTHROPIC_API_KEY); any other through OpenRouter
- * (OPENROUTER_API_KEY).
+ * A model named "claude:<id>" is asked directly (ANTHROPIC_API_KEY), "gemini:<id>" directly too
+ * (GEMINI_API_KEY); any other through OpenRouter (OPENROUTER_API_KEY).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -14,6 +14,7 @@ import type { NarrationStore } from '../src/lib/core/render/cached';
 import { buildPrompt, promptKey } from '../src/lib/core/render/prompt';
 import { AnthropicProse } from '../src/lib/server/anthropic';
 import { loadNarrator, readConfig, startStop } from '../src/lib/server/narrator';
+import { GeminiProse } from '../src/lib/server/gemini';
 import { OpenRouterProse } from '../src/lib/server/openrouter';
 import Anthropic from '@anthropic-ai/sdk';
 
@@ -32,7 +33,9 @@ const from = startStop(narrator, config).id;
 const model = (name: string): ProseModel =>
 	name.startsWith('claude:')
 		? new AnthropicProse(new Anthropic(), name.slice(7))
-		: new OpenRouterProse(name);
+		: name.startsWith('gemini:')
+			? new GeminiProse(name.slice(7))
+			: new OpenRouterProse(name);
 
 const runs: { name: string; store: NarrationStore; result: NarrateResult; seconds: number }[] = [];
 for (const name of names) {
