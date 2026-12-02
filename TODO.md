@@ -19,6 +19,7 @@ Repository settings are under **Settings → Secrets and variables → Actions**
 
 ## Keys (optional)
 
+- [ ] **Trying Gemini for prose.** Create a key in Google AI Studio on a billed project (the free tier may use prompts to improve Google's products), and add the secret `GEMINI_API_KEY`. Then Actions → Trial drafting → Run workflow, with the model's id and today's prices from Google's price page. It drafts five stops, stores nothing, and reports the measured cost of a full round. Before any Gemini prose is kept, About must say which AI wrote it (it names Claude alone now).
 - [ ] **Comparing narrator models.** Create a key at <https://openrouter.ai/>, add a little credit, and add the secret `OPENROUTER_API_KEY`. Then Actions → Compare models → Run workflow.
 
 ## Letters and permissions (optional)

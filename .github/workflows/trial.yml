@@ -1,0 +1,68 @@
+name: Trial drafting
+
+# Tries a model on a few busier stops before a whole round, and uploads a report: the tokens each
+# call really used, what it cost at the prices given, the drafts beside the prose kept now, and the
+# round those stops stand for. Stores nothing. Started by hand. Asks Google only with the
+# GEMINI_API_KEY secret; without it, it reports the prompts' sizes alone.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: The Gemini model, by its id on Google's model list
+        required: true
+      count:
+        description: How many stops to try (at most 5)
+        required: true
+        default: '5'
+      area:
+        description: Which area's stops, by its name in data/areas.json; empty for the nearest the start
+        required: false
+        default: ''
+      price_input:
+        description: Dollars per million input tokens, from Google's price page today
+        required: false
+      price_output:
+        description: Dollars per million output tokens (thinking included), from the same page
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The borough's snapshots, kept in the private data repository.
+      - uses: ./.github/actions/private-data
+        with:
+          token: ${{ secrets.DATA_TOKEN }}
+      - name: Try the model
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ inputs.model }}
+          GEMINI_PRICE_INPUT: ${{ inputs.price_input }}
+          GEMINI_PRICE_OUTPUT: ${{ inputs.price_output }}
+          TRIAL_COUNT: ${{ inputs.count }}
+          NARRATE_AREA: ${{ inputs.area }}
+          # The same world the Narrate workflow writes for.
+          SNAPSHOT_PATH: data/snapshots/croydon-2026-10-29.json.gz
+          NODE_OPTIONS: --max-old-space-size=6144
+          START_AT: 51.379897,-0.074294
+          HISTORY_DIR: data/history
+          WIKIDATA_DIR: data/wikidata
+          RECORDS_DIR: data/records
+          NARRATION_PATH: data/narration/addiscombe.json
+          TRIAL_PATH: build/trial/report.md
+        run: |
+          npm run narrate:trial
+          cat build/trial/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trial-drafting
+          path: build/trial/report.md
