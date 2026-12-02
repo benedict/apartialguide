@@ -5,6 +5,7 @@ export type Command =
 	| { verb: 'follow'; on: boolean }
 	| { verb: 'river'; target?: string; off?: boolean }
 	| { verb: 'hints'; on: boolean }
+	| { verb: 'easy'; on: boolean }
 	| { verb: 'colour'; colour?: string }
 	| { verb: 'route'; target?: string }
 	| { verb: 'start'; where: string; at?: boolean }
@@ -195,6 +196,9 @@ export function parse(input: string): Command {
 	if (text === 'hint' || text === 'a hint') return { verb: 'hint' };
 	const colour = text.match(/^(?:colou?rs?|theme)(?:\s+(.+))?$/);
 	if (colour) return { verb: 'colour', ...(colour[1] ? { colour: colour[1] } : {}) };
+	if (['easy', 'easy on', 'easy read', 'easy read on'].includes(text))
+		return { verb: 'easy', on: true };
+	if (['easy off', 'easy read off'].includes(text)) return { verb: 'easy', on: false };
 	if (text === 'hints on' || text === 'hints off')
 		return { verb: 'hints', on: text === 'hints on' };
 	if (['gps on', 'map on'].includes(text)) return { verb: 'follow', on: true };

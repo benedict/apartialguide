@@ -6,6 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { unpackWorld } from '../core/adventure/packed';
 import { exportPage, pointsToMine, wordsAmiss } from './export';
 import { LIVE, SOURCES } from '../site/sources';
+import { PICTURES } from '../core/render/easyread';
 
 /** The world as the page carries it: gzip, base64, in a script element of its own. */
 const worldIn = (html: string) =>
@@ -125,7 +126,9 @@ describe('exportPage', () => {
 		const html = page();
 		expect(html).toContain("if (reply.hint) section.append(el('p', reply.hint, 'hint'));");
 		// A hint asked for comes alone, and is still shown; what was hinted is kept across walks.
-		expect(html).toContain('if (!reply.lines.length && !reply.hint && !reply.drawing) return;');
+		expect(html).toContain(
+			'if (!reply.lines.length && !reply.hint && !reply.drawing && !reply.easy) return;'
+		);
 		expect(html).toContain('game.hintKeeper = browserHints();');
 		expect(html).toMatch(/\.hint \{[^}]*color: var\(--muted\)/);
 	});
@@ -360,6 +363,46 @@ describe('exportPage', () => {
 		};
 		expect(wordsAmiss(slipped)).toEqual(['a: There is “undefined”, by another account.']);
 	});
+
+	it('finds them in Easy Read too', () => {
+		const easy = (text: string) => ({
+			...world,
+			stops: {
+				a: {
+					...world.stops.a,
+					easy: { lines: [{ text, picture: PICTURES.where }], ways: [] }
+				}
+			}
+		});
+		expect(wordsAmiss(easy('You are on Long Street.'))).toEqual([]);
+		expect(wordsAmiss(easy('You are on undefined.'))).toEqual(['a: You are on undefined.']);
+	});
+});
+
+describe('Easy Read in the page', () => {
+	it('carries every picture inside, as the single page plays from one file', () => {
+		const html = page();
+		for (const code of Object.values(PICTURES))
+			expect(html).toMatch(new RegExp(`"${code}":"data:image/svg\\+xml,`));
+	});
+
+	it('draws each line beside its picture, and each way as a button with its arrow', () => {
+		const html = page();
+		expect(html).toContain('reply.easy');
+		expect(html).toContain("'easy-line'");
+		expect(html).toContain('rotate(');
+	});
+
+	it('keeps the reader’s choice in their browser, offered in Settings, and gives it to Guide', () => {
+		const html = page();
+		expect(html).toMatch(/<section id="settings"[^]*<input type="checkbox" name="easyRead"/);
+		expect(html).toContain('game.easyRead = loadEasyRead()');
+		expect(html).toContain('saveEasyRead(reply.easyRead)');
+	});
+
+	it('credits OpenMoji on About, under its licence', () => {
+		expect(page()).toMatch(/<section id="about"[^]*OpenMoji[^]*CC BY-SA 4\.0/);
+	});
 });
 
 describe('a world that points the way to a mine', () => {
@@ -409,6 +452,26 @@ describe('a world that points the way to a mine', () => {
 			}
 		} as unknown as AdventureWorld;
 		expect(pointsToMine(told)).toEqual([]);
+	});
+
+	it('is refused where an Easy Read way says it comes to one', () => {
+		const easy = (text: string) =>
+			({
+				start: 'a',
+				stops: {
+					a: {
+						...stop(['Near here is a mine shaft, “Inventa Shaft”.'], [shaft]),
+						easy: { lines: [], ways: [{ text, picture: PICTURES.ways }] }
+					}
+				}
+			}) as unknown as AdventureWorld;
+		expect(pointsToMine(easy('North. Along a path. You will come to Inventa Shaft.'))).toEqual([
+			'a: North. Along a path. You will come to Inventa Shaft.'
+		]);
+		expect(pointsToMine(easy('North. Along a path. You will come to Old Inventa Mine.'))).toEqual([
+			'a: North. Along a path. You will come to Old Inventa Mine.'
+		]);
+		expect(pointsToMine(easy('North. Along a path. You will come to Inventa Road.'))).toEqual([]);
 	});
 });
 

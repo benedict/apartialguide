@@ -1,5 +1,6 @@
 import { zoneLines } from '../render/zones';
 import { levelsLine } from '../render/levels';
+import { arrowOf } from '../render/arrows';
 import { electionLine } from '../render/elections';
 import { COLOURS, isColour, type Colour } from './colours';
 import type { Fact } from '../facts';
@@ -54,6 +55,13 @@ export interface Reply {
 	follow?: boolean;
 	/** Commands to offer as buttons, as well as to type. */
 	actions?: { label: string; command: string }[];
+	/**
+	 * The place in Easy Read, as the reader asked (`easy read`): one short sentence to a line, each
+	 * with an OpenMoji picture (by its code point), each way on a button with its arrow.
+	 */
+	easy?: { text: string; picture: string; go?: { command: string; arrow: number } }[];
+	/** Whether the page should keep Easy Read on, as the reader asked. */
+	easyRead?: boolean;
 	/** What the page should ask after, from the reader's browser, and hand back. */
 	ask?: 'overhead' | 'camera' | 'news';
 	/** A picture to show, such as what a camera saw. */
@@ -78,6 +86,7 @@ export const HELP =
 	'Drift, and I choose the way. Hint for a word about a command; hints off, or on, for one now and then. ' +
 	'Route to a street or a named place for the way there (route off to let it go). ' +
 	'Follow, then a river’s name, walks its course as the map draws it, saying where it shows and where it runs hidden (river off to let it go). ' +
+	'Easy read tells each place in short sentences, a picture beside each, the ways on as buttons (easy read off to let it go). ' +
 	'Exits, weather, look up at what passes overhead, use the camera nearest here, look beyond the map, news for what is said today of the place, gps for this place on a map (gps on to keep the map beside you, gps off to put it away), score for how far you have walked, wait (z), again (g), verbose or brief, and feedback to send word to those who made me.';
 
 /** What is not said again if heard at either of the last two places: framing lines among them. */
@@ -232,6 +241,8 @@ export class Adventure {
 	private now: Fact[] = [];
 	/** The disruptions on the roads already told this walk, so each is told once. */
 	private disruptionsTold = new Set<string>();
+	/** Whether places are told in Easy Read: the reader's choice, kept by the page. */
+	easyRead = false;
 	/** What the hints remember across walks: the browser's, given by the page, or memory. */
 	hintKeeper: HintKeeper = new MemoryHints();
 	/** The move at which a hint last came of its own, this walk; and which hint comes next when asked. */
@@ -474,6 +485,32 @@ export class Adventure {
 		return { lines: [on ? 'Hints on.' : 'Hints off.'] };
 	}
 
+	/** Easy Read on or off, and kept so by the page; once on, the place told in it. */
+	private easy(on: boolean, walking: boolean): Reply {
+		this.easyRead = on;
+		const said = { lines: [on ? 'Easy Read on.' : 'Easy Read off.'], easyRead: on };
+		const place = on && walking ? this.easyPlace() : undefined;
+		return place ? { ...place, ...said } : said;
+	}
+
+	/** The place here in Easy Read, if the reader asked for it and the world carries it. */
+	private easyPlace(): Reply | undefined {
+		const stop = this.world.stops[this.walk.here];
+		if (!this.easyRead || !stop?.easy) return undefined;
+		const { lines, ways } = stop.easy;
+		return {
+			title: stop.title,
+			lines: [],
+			easy: [
+				...lines,
+				...ways.map((w, i) => ({
+					...w,
+					go: { command: exitCommand(stop.exits, i), arrow: arrowOf(stop.exits[i].label) }
+				}))
+			]
+		};
+	}
+
 	private choose(input: string): Reply {
 		const command = parse(input);
 		if (command.verb === 'restore') return this.restore(command.slot);
@@ -482,6 +519,7 @@ export class Adventure {
 		// The page's own settings answer before the walk begins as after it.
 		if (command.verb === 'colour') return this.colour(command.colour);
 		if (command.verb === 'hints') return this.hints(command.on);
+		if (command.verb === 'easy') return this.easy(command.on, false);
 		const words = input
 			.trim()
 			.toLowerCase()
@@ -493,6 +531,8 @@ export class Adventure {
 	}
 
 	look(): Reply {
+		const easy = this.easyPlace();
+		if (easy) return easy;
 		const stop = this.world.stops[this.walk.here];
 		return { title: stop.title, lines: this.inFull(stop) };
 	}
@@ -500,6 +540,7 @@ export class Adventure {
 	/** The place in full when asked, with what is told only on looking: the air as modelled here. */
 	private lookAgain(): Reply {
 		const place = this.look();
+		if (place.easy) return place;
 		const air = levelsLine(this.world.stops[this.walk.here].levels);
 		return air ? { ...place, lines: [...place.lines, air] } : place;
 	}
@@ -657,6 +698,8 @@ export class Adventure {
 				return this.drift();
 			case 'hints':
 				return this.hints(command.on);
+			case 'easy':
+				return this.easy(command.on, true);
 			case 'hint':
 				return { lines: [], hint: this.askedHint() };
 			case 'colour':
@@ -1025,6 +1068,13 @@ export class Adventure {
 
 	/** A place reached: told, and now and then a name the reader asked to be kept comes back. */
 	private arrive(): Reply {
+		const easy = this.easyPlace();
+		if (easy) {
+			// Easy Read says less: the place, and the way the reader asked for, if any.
+			this.walk.visited.add(this.walk.here);
+			const way = this.wayOn();
+			return this.followed(way ? { ...easy, lines: [way] } : easy);
+		}
 		const told =
 			this.walk.visited.has(this.walk.here) && !this.walk.verbose ? this.brief() : this.told();
 		this.walk.visited.add(this.walk.here);
@@ -1702,10 +1752,23 @@ const EVERYTHING = new Set([
 ]);
 
 /** Exits the reader could mean: an exact compass label, a label with a street after it, or a street name. */
+/** What to type to take an exit: its label, which `go` matches however it is typed. */
+const exitCommand = (exits: readonly CompiledExit[], i: number) => `go ${exits[i].label}`;
+
+/** A label as the parser leaves what is typed: lower case, without brackets. */
+const typed = (label: string) =>
+	label
+		.toLowerCase()
+		.replace(/[^\p{L}\p{N}\s'’?-]/gu, '')
+		.replace(/\s+/g, ' ')
+		.trim();
+
 function matchExits(exits: readonly CompiledExit[], where: string): CompiledExit[] {
 	const exact = exits.filter((e) => e.label === where);
 	if (exact.length) return exact;
 	const qualified = exits.filter((e) => e.label.startsWith(`${where} (`));
 	if (qualified.length) return qualified;
+	const whole = exits.filter((e) => typed(e.label) === where);
+	if (whole.length) return whole;
 	return exits.filter((e) => e.street?.toLowerCase() === where);
 }
