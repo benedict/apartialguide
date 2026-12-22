@@ -59,6 +59,26 @@ describe('britanniaBeyond (Digital Britannia, beyond the map)', () => {
 		]);
 	});
 
+	it('keeps how certain each stretch of road is, as its keeper grades it, and none where it does not', () => {
+		const graded = (grade?: unknown) =>
+			britanniaBeyond(
+				{
+					roads: fc([
+						line({ 'Road - Start and End': 'Inventa to Nowhere?', 'Segment Confidence': grade }, [
+							[-0.12, 51.36],
+							[-0.11, 51.4]
+						])
+					])
+				},
+				box
+			)[0].certainty;
+		expect(graded(3)).toBe('certain');
+		expect(graded(2)).toBe('probable');
+		expect(graded(1)).toBe('conjectured');
+		expect(graded(0)).toBe('no evidence');
+		expect(graded(null)).toBeUndefined();
+	});
+
 	it('passes over what it cannot name or place', () => {
 		expect(
 			britanniaBeyond({ settlement: fc([point({ TYPE: 'Vicus' }, -0.02, 51.37)]) }, box)

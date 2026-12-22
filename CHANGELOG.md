@@ -4,6 +4,16 @@ What has changed in A Partial Guide, newest first. Each day has lines **for walk
 
 Add to it with each change worth telling: a line for walkers where a walker would notice, a line under the hood where only the code changed. The front page shows the latest three days that have lines for walkers.
 
+## 2026-12-22
+
+### For walkers
+
+- The Roman road: along London Road through Norbury and Thornton Heath, and across a corner of New Addington, the walk now says when you come onto the line of a Roman road, where those who keep it hold its line certain: “A Roman road is recorded here, “London to Hassocks and then Brighton?”, its line held certain to within 30 metres.”
+
+### Under the hood
+
+- Digital Britannia's `Segment Confidence` is kept as each road's `certainty` (certain ±30 m, probable ±200 m, conjectured, no evidence), which the parser had dropped. Only a certain line is placed at a stop, within 30 m (`Narrator.oldRoadsAt`, `oldRoads` on the compiled place), told on coming onto it as a buried river is; the rest is still only for `look beyond`, which leaves out a road underfoot. The records are read again from the same v1 GeoPackage: the same 40 things, now graded. The prompt never sees it, so stored prose is unchanged. The backlog had called the London–Brighton road conjectured; by the data it is certain to Thornton Heath, then probable.
+
 ## 2026-11-24
 
 ### For walkers

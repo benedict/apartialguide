@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { destination } from './geo';
+import type { Certainty } from './render/beyond';
 import { fixedClock } from './facts';
 import { Narrator } from './narrator';
 import { SyntheticMap } from './testing/synthetic';
@@ -36,6 +37,48 @@ describe('what runs beneath a place', () => {
 		expect(n.beneathAt(destination(O, 270, 100))).toEqual([]);
 		expect(n.beneathAt(destination(O, 90, 280))).toEqual([]);
 		expect(n.beneathAt(destination(O, 90, 50)).map((b) => b.name)).not.toContain(undefined);
+	});
+});
+
+describe('an old road through a place', () => {
+	const on = (certainty: Certainty | undefined, metres: number) => {
+		const map = new SyntheticMap();
+		map.way([map.node(O), map.nodeFrom(O, 90, 300)], {
+			highway: 'residential',
+			name: 'Long Street'
+		});
+		const beside = destination(O, 0, metres);
+		const n = Narrator.fromOsm(map.toData(), {
+			clock: fixedClock('2026-11-09'),
+			records: [
+				{
+					source: 'Invented Roads',
+					prefix: 'road',
+					retrieved: '2026-10-24',
+					records: [],
+					beyond: [
+						{
+							name: 'Inventa to Nowhere?',
+							kind: 'a Roman road',
+							...(certainty ? { certainty } : {}),
+							points: [destination(beside, 270, 500), destination(beside, 90, 500)]
+						}
+					]
+				}
+			]
+		});
+		return n.oldRoadsAt(O);
+	};
+
+	it('is told where its line is held certain and passes within 30 metres', () => {
+		expect(on('certain', 25)).toEqual(['Inventa to Nowhere?']);
+		expect(on('certain', 40)).toEqual([]);
+	});
+
+	it('is not placed where its line is less than certain, or not graded', () => {
+		expect(on('probable', 0)).toEqual([]);
+		expect(on('conjectured', 0)).toEqual([]);
+		expect(on(undefined, 0)).toEqual([]);
 	});
 });
 

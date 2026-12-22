@@ -8,7 +8,7 @@ import { weatherNow } from '../render/weather';
 import { airNow } from '../render/air';
 import { departuresLine } from '../render/departures';
 import { disruptionLines } from '../render/disruptions';
-import { beyondLine } from '../render/beyond';
+import { beyondLine, oldRoadLine } from '../render/beyond';
 import { lightingNow } from '../render/lighting';
 import { sunPosition } from '../astronomy';
 import { cameraLines, flightsLine, planetsLine, satellitesLine } from '../render/overhead';
@@ -1031,9 +1031,12 @@ export class Adventure {
 		const left = (this.walk.left.get(this.walk.here) ?? []).map(
 			(n) => `${quote(n)} lies here, where you left it.`
 		);
-		const crossed = [this.crossing(), ...this.zoning(), ...this.underfoot()].filter(
-			(l): l is string => !!l
-		);
+		const crossed = [
+			this.crossing(),
+			...this.zoning(),
+			...this.underfoot(),
+			...this.oldRoads()
+		].filter((l): l is string => !!l);
 		const reply = crossed.length ? { ...told, lines: [...crossed, ...told.lines] } : told;
 		const stop = this.world.stops[this.walk.here];
 		const back = this.recall(stop.fragments ?? []) ?? this.connect(stop.terms ?? []);
@@ -1438,6 +1441,15 @@ export class Adventure {
 			.map((b) => `Under your feet, ${b.how}, runs “${b.name}”.`);
 	}
 
+	/** A step onto the line of an old road: told on coming onto it, not while it runs on. */
+	private oldRoads(): string[] {
+		const before =
+			this.walk.previous === undefined ? [] : (this.world.stops[this.walk.previous].oldRoads ?? []);
+		return (this.world.stops[this.walk.here].oldRoads ?? [])
+			.filter((name) => !before.includes(name))
+			.map(oldRoadLine);
+	}
+
 	/** A step into, out of or between the areas another account draws, such as wards. */
 	private crossing(): string | undefined {
 		const from =
@@ -1488,10 +1500,11 @@ export class Adventure {
 
 	/** What others keep beyond the map, from where the map puts this place; or owning to not knowing. */
 	private beyond(): string {
-		const at = this.world.stops[this.walk.here].at;
+		const { at, oldRoads } = this.world.stops[this.walk.here];
+		// An old road that ran through here is not beyond.
+		const beyond = (this.world.beyond ?? []).filter((b) => !b.name || !oldRoads?.includes(b.name));
 		return (
-			(at && beyondLine(this.world.beyond ?? [], at)) ??
-			'Beyond the map there may be more. I could not say what.'
+			(at && beyondLine(beyond, at)) ?? 'Beyond the map there may be more. I could not say what.'
 		);
 	}
 
