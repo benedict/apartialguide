@@ -95,11 +95,12 @@ function namedThings(facts: readonly Fact[]): Named[] {
 			bySubject.set(f.subject, [...(bySubject.get(f.subject) ?? []), f]);
 	return [...bySubject].flatMap(([subject, fs]) => {
 		const tags = Object.fromEntries(fs.map((f) => [f.claim.key, f.claim.value]));
-		const geometry = fs.find((f) => f.geometry.length)?.geometry;
 		// A way into a mine is never the nearest name: that would say which way it lies.
-		return tags.name && !tags.highway && !isMineEntry(tags) && geometry
-			? [{ subject, tags, geometry }]
-			: [];
+		if (!tags.name || tags.highway || isMineEntry(tags)) return [];
+		// Its name's fact is told at each piece it is drawn in, a wood cut by a road being one thing.
+		return fs
+			.filter((f) => f.claim.key === 'name' && f.geometry.length)
+			.map((f) => ({ subject, tags, geometry: f.geometry }));
 	});
 }
 

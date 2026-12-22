@@ -124,4 +124,36 @@ describe('OsmAdapter', () => {
 		expect(told[0].observed).toBe('2023-06-01');
 		expect(new OsmAdapter(drawn).facts().some((f) => f.subject === 'relation/21')).toBe(false);
 	});
+
+	it('tells a multipolygon in several pieces at each, the largest first', () => {
+		const at = (id: number, lat: number, lon: number) => ({ type: 'node' as const, id, lat, lon });
+		const drawn = new OsmIndex({
+			elements: [
+				at(1, 51.38, -0.07),
+				at(2, 51.381, -0.07),
+				at(3, 51.381, -0.069),
+				at(4, 51.39, -0.07),
+				at(5, 51.391, -0.07),
+				at(6, 51.391, -0.069),
+				at(7, 51.39, -0.069),
+				{ type: 'way', id: 12, nodes: [1, 2, 3, 1] },
+				{ type: 'way', id: 13, nodes: [4, 5, 6, 7, 4] },
+				{
+					type: 'relation',
+					id: 20,
+					tags: { type: 'multipolygon', natural: 'wood', name: 'Inventa Wood' },
+					members: [
+						{ type: 'way', ref: 12, role: 'outer' },
+						{ type: 'way', ref: 13, role: 'outer' }
+					]
+				}
+			]
+		});
+		const names = new OsmAdapter(drawn).facts().filter((f) => f.claim.key === 'name');
+		expect(names.map((f) => f.geometry[0])).toEqual([
+			[51.39, -0.07],
+			[51.38, -0.07]
+		]);
+		expect(new Set(names.map((f) => f.id)).size).toBe(1);
+	});
 });
