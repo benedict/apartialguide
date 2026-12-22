@@ -5,7 +5,7 @@ import { OsmAdapter } from './adapters/osm';
 import { WikidataAdapter, type WikidataStore } from './adapters/wikidata';
 import { RecordsAdapter, type RecordStore } from './adapters/records';
 import { areaAt, type AreaRecord } from './areas';
-import type { Beyond } from './render/beyond';
+import { CERTAIN_WITHIN, type Beyond } from './render/beyond';
 import { keeper } from './keepers';
 import type { Clock, Fact } from './facts';
 import {
@@ -295,6 +295,22 @@ export class Narrator {
 			if (nearestOnPolyline(at, geometry).metres <= BENEATH_REACH) found.set(tags.name, how);
 		}
 		return [...found].map(([name, how]) => ({ name, how }));
+	}
+
+	/**
+	 * The old roads others keep whose line is held certain and ran through a point, each once by name.
+	 * One held only probable or conjectured is placed at no stop: it stays for looking beyond.
+	 */
+	oldRoadsAt(at: LatLon): string[] {
+		return [
+			...new Set(
+				this.beyond
+					.filter(
+						(b) => b.certainty === 'certain' && distanceToPolyline(at, b.points) <= CERTAIN_WITHIN
+					)
+					.flatMap((b) => b.name ?? [])
+			)
+		];
 	}
 
 	/**

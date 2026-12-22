@@ -2,6 +2,7 @@ import { Given, When } from '@cucumber/cucumber';
 import { Adventure } from '../../src/lib/core/adventure/engine';
 import { compileWorld } from '../../src/lib/core/adventure/world';
 import type { AreaRecord } from '../../src/lib/core/areas';
+import type { Certainty } from '../../src/lib/core/render/beyond';
 import { destination, type LatLon } from '../../src/lib/core/geo';
 import type { NarratorWorld } from '../support/world';
 
@@ -120,5 +121,29 @@ Given(
 		];
 		this.rebuild();
 		s.game = new Adventure(compileWorld(this.narrator, s.started!));
+	}
+);
+
+Given(
+	'an old road called {string} is kept along Long Street, its line {word}',
+	function (this: NarratorWorld, name: string, certainty: Certainty) {
+		const here = this.narrator.graph.get((this as State).started!)!.position;
+		this.records = [
+			{
+				source: 'Invented Roads',
+				prefix: 'road',
+				retrieved: '2026-10-24',
+				records: [],
+				beyond: [
+					{
+						name,
+						kind: 'a Roman road',
+						certainty,
+						points: [destination(here, 270, 2000), destination(here, 90, 2000)]
+					}
+				]
+			}
+		];
+		this.rebuild();
 	}
 );

@@ -2,6 +2,12 @@ import { bearing, compassLabel, distance, type LatLon } from '../geo';
 import { hearsay } from './hearsay';
 import { distanceWords } from './words';
 
+/** How sure its keeper is of a line, in the keeper's own grades. */
+export type Certainty = 'certain' | 'probable' | 'conjectured' | 'no evidence';
+
+/** How near an old road's line must pass to be said to run here: as near as a certain one is held to. */
+export const CERTAIN_WITHIN = 30;
+
 /** Something another keeps that lies beyond the map: a road's line, or a site's point. */
 export interface Beyond {
 	name?: string;
@@ -9,6 +15,8 @@ export interface Beyond {
 	kind: string;
 	/** Another name it is kept under, such as a Roman one. */
 	also?: string;
+	/** How sure its keeper is of its line, where it says: a road's. */
+	certainty?: Certainty;
 	points: LatLon[];
 	source: string;
 }
@@ -51,6 +59,10 @@ export function nearestOn(
 
 const called = (b: Beyond) =>
 	[b.name && `“${b.name}”`, b.also && `called “${b.also}”`, b.kind].filter(Boolean).join(', ');
+
+/** An old road whose line is held certain, told where it ran, as the record it is. */
+export const oldRoadLine = (name: string) =>
+	`A Roman road is recorded here, “${name}”, its line held certain to within ${CERTAIN_WITHIN} metres.`;
 
 /** What lies beyond the map within reach of here, nearest first, three at most, as hearsay. */
 export function beyondLine(
