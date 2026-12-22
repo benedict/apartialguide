@@ -1035,7 +1035,8 @@ function thing(beat: Beat): Thing {
 		aliases: [...new Set(words)],
 		description: description.filter(Boolean).join(' '),
 		...(isBackground(beat) ? { background: true as const } : {}),
-		...(isMineEntry(tagsFor(beat)) ? { entry: true as const } : {})
+		...(isMineEntry(tagsFor(beat)) ? { entry: true as const } : {}),
+		...(isElsewhereOnly(beat) && tags['geograph:taken'] ? { photo: true as const } : {})
 	};
 }
 
