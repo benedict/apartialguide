@@ -9,6 +9,7 @@ Add to it with each change worth telling: a line for walkers where a walker woul
 ### Under the hood
 
 - Every pull request now builds and smokes the whole borough (“Whole borough”), by the same job that deploys it, where before only a deploy did, after merging, so a change that breaks the deploy shows before it is merged. A preview is still published only for a pull request labelled `preview`.
+- A deploy of main that fails, in the build or at Netlify, opens an issue given to the repository's owner (`scripts/deploy-told.sh`, the workflow's `told` job), adds to it while deploys go on failing, and closes it when one works. From 15 November to 22 December each had failed and no one was told.
 
 ## 2026-12-22
 

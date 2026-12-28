@@ -128,3 +128,25 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # A deploy that fails is told of in an issue, closed when one works again: for five weeks each one
+  # failed and no one was told. A run cancelled by a newer push says nothing; the newer one will.
+  told:
+    needs: [build, netlify, pages]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      COMMIT: ${{ github.sha }}
+      TELL: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: contains(needs.*.result, 'failure')
+        run: scripts/deploy-told.sh failed
+      - if: needs.netlify.result == 'success' || needs.pages.result == 'success'
+        run: scripts/deploy-told.sh worked
