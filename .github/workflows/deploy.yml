@@ -3,9 +3,10 @@ name: Deploy
 # Builds the site (the microsite, and the walk in tiles fetched as the reader reaches them), checks
 # that it plays, and publishes it where live data can be fetched as the reader plays (the claude.ai
 # preview's security policy blocks it). Every pull request is built and checked the same way, by the
-# same job, so a change that would stop the site deploying shows before it is merged. Once Netlify is set up (the variable NETLIFY_SITE_ID and the
-# secret NETLIFY_AUTH_TOKEN), main goes to production there and a pull request labelled preview to a
-# preview of its own; until then, main goes to GitHub Pages, as before.
+# same job, so a change that would stop the site deploying shows before it is merged.
+# Once Netlify is set up (the variable NETLIFY_SITE_ID and the secret NETLIFY_AUTH_TOKEN), main goes
+# to production there and a pull request labelled preview to a preview of its own; until then, main
+# goes to GitHub Pages, as before.
 on:
   push:
     branches: [main]
