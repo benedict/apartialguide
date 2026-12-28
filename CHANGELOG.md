@@ -4,6 +4,12 @@ What has changed in A Partial Guide, newest first. Each day has lines **for walk
 
 Add to it with each change worth telling: a line for walkers where a walker would notice, a line under the hood where only the code changed. The front page shows the latest three days that have lines for walkers.
 
+## 2026-12-28
+
+### Under the hood
+
+- Every pull request now builds and smokes the whole borough (“Whole borough”), by the same job that deploys it, where before only a deploy did, after merging, so a change that breaks the deploy shows before it is merged. A preview is still published only for a pull request labelled `preview`.
+
 ## 2026-12-22
 
 ### For walkers
