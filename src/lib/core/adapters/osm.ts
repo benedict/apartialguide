@@ -14,7 +14,8 @@ export interface OsmAdapterOptions {
 
 /**
  * Every tag on every tagged node, way and area drawn as a multipolygon becomes one fact, its value
- * kept exactly as found. A multipolygon is told at its outer edge, as a closed way is.
+ * kept exactly as found. A multipolygon is told at its outer edge, as a closed way is; one in several
+ * pieces at each piece's, the same fact (one id) at each, of which perception keeps the nearest.
  */
 export class OsmAdapter implements SourceAdapter {
 	readonly name = 'osm';
@@ -29,28 +30,30 @@ export class OsmAdapter implements SourceAdapter {
 		const facts: Fact[] = [];
 		for (const e of this.osm.data.elements) {
 			if (!e.tags) continue;
-			const geometry =
+			const pieces: [number, number][][] =
 				e.type === 'node'
-					? [[e.lat, e.lon] as [number, number]]
+					? [[[e.lat, e.lon]]]
 					: e.type === 'way'
-						? this.osm.wayGeometry(e)
-						: outerEdge(this.osm.relationRings(e).outer);
-			if (geometry.length === 0) continue;
+						? [this.osm.wayGeometry(e)]
+						: outerEdges(this.osm.relationRings(e).outer);
 			const subject = elementRef(e);
 			const { observed, observedBy } = observation(e);
 			const reach = e.type === 'way' && e.tags.highway ? streetReach : featureReach;
-			for (const [key, value] of Object.entries(e.tags)) {
-				if (isProvenance(key) || (e.type === 'relation' && key === 'type')) continue;
-				facts.push({
-					id: `osm:${subject}:${key}`,
-					subject,
-					claim: { key, value },
-					source: 'osm',
-					observed,
-					observedBy,
-					reach,
-					geometry
-				});
+			for (const geometry of pieces) {
+				if (geometry.length === 0) continue;
+				for (const [key, value] of Object.entries(e.tags)) {
+					if (isProvenance(key) || (e.type === 'relation' && key === 'type')) continue;
+					facts.push({
+						id: `osm:${subject}:${key}`,
+						subject,
+						claim: { key, value },
+						source: 'osm',
+						observed,
+						observedBy,
+						reach,
+						geometry
+					});
+				}
 			}
 		}
 		return facts;
@@ -64,7 +67,7 @@ function observation(e: OsmElement): Pick<Fact, 'observed' | 'observedBy'> {
 	return {};
 }
 
-/** A multipolygon's outer edge: the outer ring with most points, or none when no ring closes. */
-function outerEdge(rings: [number, number][][]): [number, number][] {
-	return rings.reduce<[number, number][]>((a, b) => (b.length > a.length ? b : a), []);
+/** A multipolygon's outer edges, the one with most points first; none when no ring closes. */
+function outerEdges(rings: [number, number][][]): [number, number][][] {
+	return [...rings].sort((a, b) => b.length - a.length);
 }

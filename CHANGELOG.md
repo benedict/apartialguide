@@ -4,6 +4,18 @@ What has changed in A Partial Guide, newest first. Each day has lines **for walk
 
 Add to it with each change worth telling: a line for walkers where a walker would notice, a line under the hood where only the code changed. The front page shows the latest three days that have lines for walkers.
 
+## 2026-12-22
+
+### For walkers
+
+- A golf course, wood or school that the map draws in several pieces is now told beside each of them, where before it was told beside one: Addington Court Golf Club on both its sides, and the woods by Addington Hills.
+
+### Under the hood
+
+- The site had not deployed since 15 November. A photograph titled “Purley” (#183) took the exact name from everything named for Purley, and it was taken outside the area, so Purley had no door and the Deploy build refused. A photograph is no longer a place a way is planned to, or a walk or an area begun at (`photo` on the room's thing, left out of `routeIndex`), so `route to Purley` goes to Purley again.
+- A multipolygon with several outer rings gives its facts at each (`outerEdges`), the same fact with one id, and `perception.ts` keeps the nearest; it had been told at the ring with most points alone. 84 places in Croydon change; prose written again for eight of the nine that lost it, the ninth no longer counting as busier.
+- The backlog's “What the map holds and the walk leaves out” is taken off: both halves went in on 2 November (#134).
+
 ## 2026-11-24
 
 ### For walkers
