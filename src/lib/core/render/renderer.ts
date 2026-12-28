@@ -11,6 +11,8 @@ export interface Thing {
 	background?: true;
 	/** A way into a mine: told by kind and name alone, never a place to go (`isMineEntry`). */
 	entry?: true;
+	/** A photograph another account keeps, by its title: no place to go, though titled for one. */
+	photo?: true;
 }
 
 /** One sentence or more of a room, labelled so the game can leave out what the reader just heard. */

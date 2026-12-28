@@ -1,6 +1,7 @@
 import type { Fact, SourceAdapter } from '../facts';
 import type { AreaRecord } from '../areas';
 import type { ValueGrid, LevelGrid } from '../valuegrid';
+import type { Beyond } from '../render/beyond';
 import { distance, nearestOnPolyline, type LatLon } from '../geo';
 import { elementRef, type OsmElement, type OsmIndex } from '../osm';
 import { allowedClaims, concernsAPerson } from './personal';
@@ -59,8 +60,8 @@ export interface RecordStore {
 	grids?: ValueGrid[];
 	/** Levels on a grid, such as the air as modelled for a year: told on looking, never as a zone. */
 	levels?: LevelGrid[];
-	/** What it keeps beyond the map's edge, told only when the reader looks beyond. */
-	beyond?: { name?: string; kind: string; points: LatLon[] }[];
+	/** What it keeps beyond the map's edge, told when the reader looks beyond, or where a certain road ran. */
+	beyond?: Omit<Beyond, 'source'>[];
 }
 
 /** How near a thing of the same name must be to be the one a record means, in metres. */

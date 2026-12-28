@@ -5,7 +5,7 @@ import { OsmAdapter } from './adapters/osm';
 import { WikidataAdapter, type WikidataStore } from './adapters/wikidata';
 import { RecordsAdapter, type RecordStore } from './adapters/records';
 import { areaAt, type AreaRecord } from './areas';
-import type { Beyond } from './render/beyond';
+import { CERTAIN_WITHIN, type Beyond } from './render/beyond';
 import { keeper } from './keepers';
 import type { Clock, Fact } from './facts';
 import {
@@ -95,11 +95,12 @@ function namedThings(facts: readonly Fact[]): Named[] {
 			bySubject.set(f.subject, [...(bySubject.get(f.subject) ?? []), f]);
 	return [...bySubject].flatMap(([subject, fs]) => {
 		const tags = Object.fromEntries(fs.map((f) => [f.claim.key, f.claim.value]));
-		const geometry = fs.find((f) => f.geometry.length)?.geometry;
 		// A way into a mine is never the nearest name: that would say which way it lies.
-		return tags.name && !tags.highway && !isMineEntry(tags) && geometry
-			? [{ subject, tags, geometry }]
-			: [];
+		if (!tags.name || tags.highway || isMineEntry(tags)) return [];
+		// Its name's fact is told at each piece it is drawn in, a wood cut by a road being one thing.
+		return fs
+			.filter((f) => f.claim.key === 'name' && f.geometry.length)
+			.map((f) => ({ subject, tags, geometry: f.geometry }));
 	});
 }
 
@@ -295,6 +296,22 @@ export class Narrator {
 			if (nearestOnPolyline(at, geometry).metres <= BENEATH_REACH) found.set(tags.name, how);
 		}
 		return [...found].map(([name, how]) => ({ name, how }));
+	}
+
+	/**
+	 * The old roads others keep whose line is held certain and ran through a point, each once by name.
+	 * One held only probable or conjectured is placed at no stop: it stays for looking beyond.
+	 */
+	oldRoadsAt(at: LatLon): string[] {
+		return [
+			...new Set(
+				this.beyond
+					.filter(
+						(b) => b.certainty === 'certain' && distanceToPolyline(at, b.points) <= CERTAIN_WITHIN
+					)
+					.flatMap((b) => b.name ?? [])
+			)
+		];
 	}
 
 	/**

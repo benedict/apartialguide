@@ -1,5 +1,6 @@
 import type { LatLon } from '../../core/geo';
 import { distance } from '../../core/geo';
+import type { Certainty } from '../../core/render/beyond';
 
 /** A layer of Digital Britannia as GeoJSON, in longitude and latitude. */
 interface Layer {
@@ -18,7 +19,21 @@ export const BRITANNIA_TABLES = {
 	milestones: 'milestones'
 } as const;
 
-type Kept = { name: string; also?: string; kind: string; points: LatLon[] };
+type Kept = {
+	name: string;
+	also?: string;
+	kind: string;
+	certainty?: Certainty;
+	points: LatLon[];
+};
+
+/** What each `Segment Confidence` means, by the dataset's own key: certain is ±30 m, probable ±200 m. */
+const CERTAINTY: Record<number, Certainty> = {
+	3: 'certain',
+	2: 'probable',
+	1: 'conjectured',
+	0: 'no evidence'
+};
 
 /** How far from the map's edge a Roman thing may lie and still be kept, in metres. */
 const REACH = 10_000;
@@ -62,7 +77,12 @@ export function britanniaBeyond(
 		const a = text(also);
 		return { name: n, ...(a ? { also: a } : {}), kind };
 	};
-	keep(layers.roads, (p) => named(p['Road - Start and End'], 'a Roman road'));
+	keep(layers.roads, (p) => {
+		const road = named(p['Road - Start and End'], 'a Roman road');
+		const grade = p['Segment Confidence'];
+		const certainty = typeof grade === 'number' ? CERTAINTY[grade] : undefined;
+		return road && { ...road, ...(certainty ? { certainty } : {}) };
+	});
 	keep(layers.settlement, (p) => named(p.SITE_NAME, text(p.TYPE), p['ROMAN NAME']));
 	keep(layers.military, (p) =>
 		named(p['Modern Name'], text(p['Main site type']), p['Roman name (if known)'])

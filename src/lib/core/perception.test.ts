@@ -53,6 +53,38 @@ describe('Perception', () => {
 		expect(seen).not.toContain(shop);
 	});
 
+	it('sees a wood in several pieces from beside any of them, once, at the nearest', () => {
+		const m = new SyntheticMap();
+		const near = m.building(destination(O, 0, 20), 8, {});
+		const far = m.building(destination(O, 0, 900), 40, {});
+		const beside = m.building(destination(O, 90, 15), 8, {});
+		const wood = m.relation(
+			[far, near, beside].map((way) => ({ way, role: 'outer' })),
+			{ natural: 'wood', name: 'Inventa Wood' }
+		);
+		const osm = new OsmIndex(m.toData());
+		const seen = Perception.fromOsm(osm, new OsmAdapter(osm).facts()).inView(O);
+		expect(seen.map((f) => [f.subject, f.claim.key])).toEqual([
+			[`relation/${wood}`, 'natural'],
+			[`relation/${wood}`, 'name']
+		]);
+		for (const f of seen) expect(f.geometry).toEqual(osm.wayGeometry(osm.ways[2]));
+	});
+
+	it('keeps every account of a thing, each drawing it for itself', () => {
+		const m = new SyntheticMap();
+		m.building(destination(O, 0, 20), 8, { amenity: 'pub' });
+		const osm = new OsmIndex(m.toData());
+		const [mapped] = new OsmAdapter(osm).facts();
+		const other: Fact = {
+			...mapped,
+			id: 'other:1',
+			claim: { key: 'hygiene:rating', value: '5' },
+			geometry: mapped.geometry.map(([lat, lon]) => [lat, lon] as const)
+		};
+		expect(Perception.fromOsm(osm, [mapped, other]).inView(O)).toEqual([mapped, other]);
+	});
+
 	it('sees a shop inside the building that holds it', () => {
 		const { seen, shop } = perceive((m) => {
 			m.building(destination(O, 0, 20), 16);

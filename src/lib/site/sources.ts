@@ -243,7 +243,7 @@ export const SOURCES: Source[] = [
 		name: 'Digital Britannia',
 		href: 'https://roadsofromanbritain.org/digital-britannia/',
 		gives:
-			'the Roman roads, settlements, forts and camps near the map, told when you look beyond it',
+			'the Roman roads, settlements, forts and camps near the map, told when you look beyond it, and a Roman road where it ran, if its line is held certain',
 		terms:
 			'Roman Roads Research Association, Digital Britannia v1, © Mike Haken 2026, CC BY-NC 4.0. Its settlements are in part from the Rural Settlement of Roman Britain project (2015), archived with the Archaeology Data Service'
 	},

@@ -6,6 +6,7 @@
 		{
 			"name": "London Bridge to the South Island",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.50474749129716,
@@ -24,6 +25,7 @@
 		{
 			"name": "Watling Street, Glengall Road to Marble Arch",
 			"kind": "a Roman road",
+			"certainty": "probable",
 			"points": [
 				[
 					51.49778706141423,
@@ -50,6 +52,7 @@
 		{
 			"name": "Watling Street, Glengall Road to Marble Arch",
 			"kind": "a Roman road",
+			"certainty": "probable",
 			"points": [
 				[
 					51.498505001103865,
@@ -80,6 +83,7 @@
 		{
 			"name": "Canterbury to Rochester / Rochester to London",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.50121745899781,
@@ -314,6 +318,7 @@
 		{
 			"name": "London to Chelmsford",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.51302152249076,
@@ -368,6 +373,7 @@
 		{
 			"name": "Oxford Street to Old Ford",
 			"kind": "a Roman road",
+			"certainty": "probable",
 			"points": [
 				[
 					51.53635711169719,
@@ -398,6 +404,7 @@
 		{
 			"name": "Aldgate to Shadwell",
 			"kind": "a Roman road",
+			"certainty": "probable",
 			"points": [
 				[
 					51.51307300337927,
@@ -420,6 +427,7 @@
 		{
 			"name": "London to Silchester",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.51052930331206,
@@ -494,6 +502,7 @@
 		{
 			"name": "London to",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.513681559585535,
@@ -680,6 +689,7 @@
 		{
 			"name": "Ermine Street, London to York",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.513693812999875,
@@ -910,6 +920,7 @@
 		{
 			"name": "Verulamium to Shenley Mill Hill??",
 			"kind": "a Roman road",
+			"certainty": "no evidence",
 			"points": [
 				[
 					51.517610159452836,
@@ -996,6 +1007,7 @@
 		{
 			"name": "London to Stevenage",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.51688046699549,
@@ -1018,6 +1030,7 @@
 		{
 			"name": "London to Stevenage",
 			"kind": "a Roman road",
+			"certainty": "no evidence",
 			"points": [
 				[
 					51.518128613563434,
@@ -1096,6 +1109,7 @@
 		{
 			"name": "London to Belgravia",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.50987698967236,
@@ -1166,6 +1180,7 @@
 		{
 			"name": "London to Belgravia",
 			"kind": "a Roman road",
+			"certainty": "no evidence",
 			"points": [
 				[
 					51.50214909528401,
@@ -1212,6 +1227,7 @@
 		{
 			"name": "Stane Street, London to Chichester",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.49288425564457,
@@ -1638,6 +1654,7 @@
 		{
 			"name": "London to Barcombe Mills",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.36864996856391,
@@ -1888,6 +1905,7 @@
 		{
 			"name": "London to Hassocks then Brighton?",
 			"kind": "a Roman road",
+			"certainty": "probable",
 			"points": [
 				[
 					51.38677469271562,
@@ -1942,6 +1960,7 @@
 		{
 			"name": "London to Hassocks and then Brighton?",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.266827422504754,
@@ -2320,6 +2339,7 @@
 		{
 			"name": "London to Hassocks then Brighton?",
 			"kind": "a Roman road",
+			"certainty": "probable",
 			"points": [
 				[
 					51.48467409728381,
@@ -2370,6 +2390,7 @@
 		{
 			"name": "London to Hassocks and then Brighton?",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.42576867087176,
@@ -2384,6 +2405,7 @@
 		{
 			"name": "West Wickham to Springhead",
 			"kind": "a Roman road",
+			"certainty": "probable",
 			"points": [
 				[
 					51.36594725491689,
@@ -2398,6 +2420,7 @@
 		{
 			"name": "London to Barcombe Mills",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.21363033212413,
@@ -2700,6 +2723,7 @@
 		{
 			"name": "London to Barcombe Mills",
 			"kind": "a Roman road",
+			"certainty": "probable",
 			"points": [
 				[
 					51.21374281459998,
@@ -2746,6 +2770,7 @@
 		{
 			"name": "West Wickham southwestwards",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.360383150505186,
@@ -2760,6 +2785,7 @@
 		{
 			"name": "London to Barcombe Mills",
 			"kind": "a Roman road",
+			"certainty": "conjectured",
 			"points": [
 				[
 					51.31632920829658,
@@ -2790,6 +2816,7 @@
 		{
 			"name": "London to Barcombe Mills",
 			"kind": "a Roman road",
+			"certainty": "probable",
 			"points": [
 				[
 					51.48089420638896,
@@ -2828,6 +2855,7 @@
 		{
 			"name": "London to Barcombe Mills",
 			"kind": "a Roman road",
+			"certainty": "conjectured",
 			"points": [
 				[
 					51.24754498886663,
@@ -2898,6 +2926,7 @@
 		{
 			"name": "Stane Street, London to Chichester",
 			"kind": "a Roman road",
+			"certainty": "probable",
 			"points": [
 				[
 					51.49299850716645,
@@ -2912,6 +2941,7 @@
 		{
 			"name": "Rochester to London",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.50195471432091,
@@ -2938,6 +2968,7 @@
 		{
 			"name": "Southwark to Lambeth",
 			"kind": "a Roman road",
+			"certainty": "certain",
 			"points": [
 				[
 					51.50046057758681,
@@ -2952,6 +2983,7 @@
 		{
 			"name": "Southwark to Lambeth",
 			"kind": "a Roman road",
+			"certainty": "conjectured",
 			"points": [
 				[
 					51.49884081314082,
@@ -3048,5 +3080,5 @@
 			]
 		}
 	],
-	"retrieved": "2026-11-01"
+	"retrieved": "2026-12-22"
 }
