@@ -65,6 +65,7 @@ export const COMMANDS: [string[], string?][] = [
 	[['look up', 'use the camera']],
 	[['news']],
 	[['colour green']],
+	[['easy read']],
 	[['save', 'restore', 'help']],
 	[['feedback']]
 ];

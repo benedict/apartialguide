@@ -100,6 +100,24 @@
 			<section>
 				{#if entry.reply.title}<h2>{entry.reply.title}</h2>{/if}
 				{#each entry.reply.lines as line, j (j)}<p>{line}</p>{/each}
+				{#if entry.reply.easy}
+					<ul class="easy">
+						{#each entry.reply.easy as line, j (j)}
+							<li>
+								<img src="/openmoji/{line.picture}.svg" alt="" />
+								{#if line.go}
+									{@const go = line.go}
+									<button type="button" onclick={() => run(go.command)}
+										><span class="arrow" aria-hidden="true" style="transform: rotate({go.arrow}deg)"
+											>↑</span
+										>
+										{line.text}</button
+									>
+								{:else}<span>{line.text}</span>{/if}
+							</li>
+						{/each}
+					</ul>
+				{/if}
 				{#if entry.reply.actions}
 					<p class="actions">
 						{#each entry.reply.actions as action (action.command)}
@@ -154,6 +172,37 @@
 		color: var(--paper);
 	}
 
+	.easy {
+		list-style: none;
+		padding: 0;
+		font-size: 1.15rem;
+		line-height: 1.6;
+	}
+	.easy li {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		margin: 0.7rem 0;
+	}
+	.easy img {
+		flex: none;
+		width: 3rem;
+		height: 3rem;
+	}
+	.easy button {
+		font: inherit;
+		color: inherit;
+		background: transparent;
+		border: 1px solid currentColor;
+		padding: 0.5rem 0.9rem;
+		min-height: 44px;
+		text-align: left;
+		cursor: pointer;
+	}
+	.arrow {
+		display: inline-block;
+		font-weight: 700;
+	}
 	.actions button {
 		font: inherit;
 		font-family: var(--mono);

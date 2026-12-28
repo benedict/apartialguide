@@ -18,6 +18,16 @@ Add to it with each change worth telling: a line for walkers where a walker woul
 - A multipolygon with several outer rings gives its facts at each (`outerEdges`), the same fact with one id, and `perception.ts` keeps the nearest; it had been told at the ring with most points alone. 84 places in Croydon change; prose written again for eight of the nine that lost it, the ninth no longer counting as busier.
 - The backlog's “What the map holds and the walk leaves out” is taken off: both halves went in on 2 November (#134).
 
+## 2026-12-02
+
+### For walkers
+
+- Easy Read: type `easy read`, or tick it in Settings, and each place is told in short sentences, one to a line, with a picture beside each, and the ways on as buttons, each with an arrow pointing the way it goes and what it comes to: “East. Along Maresfield. You will come to Chepstow Road.” It says less than Guide, never more. `easy read off` lets it go.
+
+### Under the hood
+
+- `render/easyread.ts` (the spike, finished): `compileWorld` gives every place its Easy Read (`easy`: its lines, then one way line to each exit in order, so no place is named by its id and tiles keep it), from one look at each place, each way told from the next place's own data (`comingTo`). Never a way into a mine, nor a way said to come to one; `wordsAmiss` and `pointsToMine` read Easy Read too. The pictures are OpenMoji's (CC BY-SA 4.0, `static/openmoji/`, credited on About), carried in the page as data URIs; the reader's choice is kept in their browser (`browser/easyread.ts`). Addiscombe's single page grows by about 125 KB.
+
 ## 2026-11-24
 
 ### For walkers

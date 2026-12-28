@@ -10,6 +10,7 @@ import { headOf } from '../core/adventure/tiles';
 import type { AdventureWorld } from '../core/adventure/world';
 import { list as listOf, longDate } from '../core/render/words';
 import { LIVE, SOURCES } from '../site/sources';
+import { pictureUris } from './pictures';
 
 export interface ExportInput {
 	/** The game engine bundled for the browser, defining a global `Adventure`. */
@@ -120,6 +121,7 @@ function aboutPage(
 		<p>Follow the walk on ${profileLinks()}.</p>
 		<p>The walk is free, and stays free. If you would like to help keep it going, you can support it on <a href="${SUPPORT.href}">${SUPPORT.name}</a>.</p>
 		<p>Set in <a href="https://commitmono.com">Commit Mono</a>, by Eigil Nikolajsen, under the SIL Open Font License.</p>
+		<p>Easy Read’s pictures are from <a href="https://openmoji.org">OpenMoji</a>, the open-source emoji and icon project of HfG Schwäbisch Gmünd, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
 		<p><a href="#">Back to the walk</a></p>
 	</section>`;
 }
@@ -139,6 +141,7 @@ function settingsPage(counted: boolean): string {
 		<fieldset class="colours"><legend>Colours</legend>
 			${colours}
 		</fieldset>
+		<label class="choice"><input type="checkbox" name="easyRead"><span>Easy Read <span class="terms">(short sentences, a picture beside each, the ways on as buttons; or type “easy read”)</span></span></label>
 		<p>Guide can ask these sources from your browser as you read, always for the map’s own places, never yours. Turn any off and nothing is asked of it; Guide then says nothing of it.</p>
 		${choices}${
 			counted
@@ -162,6 +165,7 @@ export function wordsAmiss(world: AdventureWorld): string[] {
 			stop.title,
 			...stop.paragraphs,
 			...(stop.hidden?.lines ?? []),
+			...[...(stop.easy?.lines ?? []), ...(stop.easy?.ways ?? [])].map((l) => l.text),
 			...[...stop.things, ...(stop.hidden?.things ?? []), ...(stop.streets ?? [])].flatMap((t) => [
 				t.name,
 				t.description
@@ -218,6 +222,12 @@ export function pointsToMine(world: AdventureWorld): string[] {
 				const ways = quoted.filter((n) => names.has(n) || NAMED_WAY_IN.test(n));
 				if (ways.some((n) => givesTheWay(sentence, n))) pointed.push(`${id}: ${sentence.trim()}`);
 			}
+	// Easy Read names without quotation marks, and gives a way by what it comes to.
+	for (const [id, stop] of Object.entries(world.stops))
+		for (const { text } of stop.easy?.ways ?? []) {
+			const to = text.match(/You will come to (.+)\.$/)?.[1];
+			if (to && (names.has(to) || NAMED_WAY_IN.test(to))) pointed.push(`${id}: ${text}`);
+		}
 	return pointed;
 }
 
@@ -284,6 +294,18 @@ ${fontFaces(tiles ? '/' : undefined)}
 	}
 	.actions button:hover:not(:disabled), .actions button:focus-visible { background: var(--ink); color: var(--paper); outline: none; }
 	.actions button:disabled { opacity: 0.4; cursor: default; }
+	/* Easy Read: a picture beside each line, larger type, room between lines, the ways as buttons. */
+	.easy { list-style: none; margin: 0.5rem 0; padding: 0; font-size: 1.15rem; line-height: 1.6; }
+	.easy-line { display: flex; align-items: center; gap: 0.9rem; margin: 0.7rem 0; }
+	.easy-line img { flex: none; width: 3rem; height: 3rem; }
+	.easy-line button {
+		font: inherit; color: var(--bright); background: transparent; text-align: left;
+		border: 1px solid var(--ink); border-radius: 0; padding: 0.5rem 0.9rem; cursor: pointer; min-height: 44px;
+		display: flex; align-items: center; gap: 0.7rem; flex: 1;
+	}
+	.easy-line button:hover:not(:disabled), .easy-line button:focus-visible { background: var(--ink); color: var(--paper); outline: none; }
+	.easy-line button:disabled { opacity: 0.4; cursor: default; }
+	.arrow { flex: none; display: inline-block; font-weight: 700; }
 	.picture { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
 	.drawing { color: var(--bright); margin: 0.5rem 0; }
 	.drawing svg { display: block; width: 100%; height: auto; max-height: 70vh; }
@@ -407,6 +429,8 @@ ${consentStrip('this page', tiles ? '/privacy/' : undefined)}`
 	const NEWS = ${JSON.stringify(newsUrl ?? '')};
 	const FEEDBACK = ${JSON.stringify(feedbackUrl ?? '')};
 	const REMOVAL = ${JSON.stringify(removalEmail ?? '')};
+	// Easy Read's pictures (OpenMoji, CC BY-SA 4.0), carried in the page, by code point.
+	const PICTURES = ${JSON.stringify(pictureUris())};
 	// Where the world's tiles are served, when it comes in pieces; empty when the page carries it.
 	const TILES = ${JSON.stringify(tiles ?? '')};
 	// Google Analytics, only on the reader's yes: given before, or given now. Never what they type.
@@ -441,7 +465,14 @@ ${consentStrip('this page', tiles ? '/privacy/' : undefined)}`
 		radio.checked = radio.value === loadTheme();
 		radio.addEventListener('change', () => colour(radio.value));
 	}
-	for (const box of document.querySelectorAll('#settings input[type="checkbox"]:not([name="analytics"])')) {
+	// Easy Read, chosen here or by "easy read" on the walk, kept in this browser.
+	const easyBox = document.querySelector('#settings input[name="easyRead"]');
+	easyBox.checked = loadEasyRead();
+	easyBox.addEventListener('change', () => {
+		saveEasyRead(easyBox.checked);
+		if (game) game.easyRead = easyBox.checked;
+	});
+	for (const box of document.querySelectorAll('#settings input[type="checkbox"]:not([name="analytics"]):not([name="easyRead"])')) {
 		box.checked = settings[box.name] !== false;
 		box.addEventListener('change', () => {
 			settings[box.name] = box.checked;
@@ -501,10 +532,41 @@ ${consentStrip('this page', tiles ? '/privacy/' : undefined)}`
 		if (reply.ask) askFor(reply.ask);
 		// Feedback the reader has seen and said yes to; then whether it went.
 		if (reply.send) sendFeedback(FEEDBACK, reply.send).then((ok) => show(game.sent(ok)));
-		if (!reply.lines.length && !reply.hint && !reply.drawing) return;
+		if (reply.easyRead !== undefined) {
+			saveEasyRead(reply.easyRead);
+			easyBox.checked = reply.easyRead;
+		}
+		if (!reply.lines.length && !reply.hint && !reply.drawing && !reply.easy) return;
 		const section = document.createElement('section');
 		if (reply.title) section.append(el('h2', reply.title));
 		for (const line of reply.lines) section.append(el('p', line));
+		if (reply.easy) {
+			// Easy Read: each line beside its picture, which only supports the words, so it says nothing
+			// to a screen reader; each way on a button, its arrow turned the way it goes.
+			const list = el('ul', '', 'easy');
+			for (const line of reply.easy) {
+				const item = el('li', '', 'easy-line');
+				const picture = el('img', '');
+				picture.src = PICTURES[line.picture] || '';
+				picture.alt = '';
+				item.append(picture);
+				if (line.go) {
+					const button = el('button', '');
+					button.type = 'button';
+					const arrow = el('span', '↑', 'arrow');
+					arrow.setAttribute('aria-hidden', 'true');
+					arrow.style.transform = 'rotate(' + line.go.arrow + 'deg)';
+					button.append(arrow, el('span', line.text));
+					button.addEventListener('click', () => {
+						for (const b of list.querySelectorAll('button')) b.disabled = true;
+						run(line.go.command);
+					});
+					item.append(button);
+				} else item.append(el('span', line.text));
+				list.append(item);
+			}
+			section.append(list);
+		}
 		if (reply.hint) section.append(el('p', reply.hint, 'hint'));
 		if (reply.link) {
 			const a = el('a', reply.link.text);
@@ -743,6 +805,8 @@ ${consentStrip('this page', tiles ? '/privacy/' : undefined)}`
 	game.saves = browserSaves();
 	// What the hints have said, kept in this browser across walks.
 	game.hintKeeper = browserHints();
+	// Easy Read, if the reader asked for it before.
+	game.easyRead = loadEasyRead();
 	// Every walk's line, kept in this browser so all of them can be drawn.
 	game.trails = browserTrails();
 	// Feedback, where the site can take it: with the kind of device and browser, nothing finer.
