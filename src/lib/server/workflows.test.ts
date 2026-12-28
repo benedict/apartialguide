@@ -85,6 +85,25 @@ describe('the workflows', () => {
 		expect(readFileSync('scripts/export.ts', 'utf8')).toContain('process.env.DOORS_REQUIRED');
 	});
 
+	it('build and smoke the whole borough on every pull request, by the very job that deploys it, and publish only a preview asked for', () => {
+		// From 15 November to 22 December 2026 no deploy worked and every pull request was green, as
+		// only the deploy built the borough and pull requests skipped it.
+		const deploy = readFileSync('.github/workflows/deploy.yml', 'utf8');
+		const job = (name: string) =>
+			deploy.match(new RegExp(`^  ${name}:\\n(?:(?:    .*)?\\n)+`, 'm'))?.[0] ?? '';
+		const build = job('build');
+		expect(build).toContain('run: npm run export');
+		expect(build).toContain('run: npm run smoke');
+		// No condition on the job: a job skipped counts as passed.
+		expect(build).not.toMatch(/^ {4}if:/m);
+		expect(build).not.toContain('continue-on-error');
+		// Nothing is published from a pull request but a preview, and that only by its label.
+		expect(job('netlify')).toContain(
+			"contains(github.event.pull_request.labels.*.name, 'preview')"
+		);
+		expect(job('pages')).toContain("github.event_name != 'pull_request'");
+	});
+
 	it('publish the whole borough at the root, enriched area by area, with no walk of its own at /croydon/', () => {
 		const pages = readFileSync('.github/workflows/deploy.yml', 'utf8');
 		expect(worldEnv('deploy.yml').SNAPSHOT_PATH).toMatch(/^data\/snapshots\/croydon-.+\.json\.gz$/);

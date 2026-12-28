@@ -2,13 +2,16 @@ name: Deploy
 
 # Builds the site (the microsite, and the walk in tiles fetched as the reader reaches them), checks
 # that it plays, and publishes it where live data can be fetched as the reader plays (the claude.ai
-# preview's security policy blocks it). Once Netlify is set up (the variable NETLIFY_SITE_ID and the
-# secret NETLIFY_AUTH_TOKEN), main goes to production there and a pull request labelled preview to a
-# preview of its own; until then, main goes to GitHub Pages, as before.
+# preview's security policy blocks it). Every pull request is built and checked the same way, by the
+# same job, so a change that would stop the site deploying shows before it is merged.
+# Once Netlify is set up (the variable NETLIFY_SITE_ID and the secret NETLIFY_AUTH_TOKEN), main goes
+# to production there and a pull request labelled preview to a preview of its own; until then, main
+# goes to GitHub Pages, as before.
 on:
   push:
     branches: [main]
-  # A pull request gets a preview only when labelled preview: most merge before anyone would open one.
+  # Every pull request is built; one gets a preview only when labelled preview, as most merge before
+  # anyone would open one.
   pull_request:
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
@@ -19,10 +22,9 @@ concurrency:
 
 jobs:
   build:
-    # A pull request is built only for a preview, asked for by its label: CI checks it otherwise.
-    if: >-
-      github.event_name != 'pull_request' ||
-      (vars.NETLIFY_SITE_ID != '' && contains(github.event.pull_request.labels.*.name, 'preview'))
+    # Always run, never on a condition: a job skipped counts as passed, which hid five weeks of
+    # failed deploys. A pull request with no DATA_TOKEN (a fork's) is built from the public snapshot.
+    name: Whole borough
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -81,7 +83,10 @@ jobs:
 
   netlify:
     needs: build
-    if: vars.NETLIFY_SITE_ID != ''
+    # A pull request goes to a preview only when its label asks for one.
+    if: >-
+      vars.NETLIFY_SITE_ID != '' && (github.event_name != 'pull_request' ||
+      contains(github.event.pull_request.labels.*.name, 'preview'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -123,3 +128,25 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # A deploy that fails is told of in an issue, closed when one works again: for five weeks each one
+  # failed and no one was told. A run cancelled by a newer push says nothing; the newer one will.
+  told:
+    needs: [build, netlify, pages]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      COMMIT: ${{ github.sha }}
+      TELL: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: contains(needs.*.result, 'failure')
+        run: scripts/deploy-told.sh failed
+      - if: needs.netlify.result == 'success' || needs.pages.result == 'success'
+        run: scripts/deploy-told.sh worked
