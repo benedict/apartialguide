@@ -9,10 +9,14 @@ Add to it with each change worth telling: a line for walkers where a walker woul
 ### For walkers
 
 - The Roman road: along London Road through Norbury and Thornton Heath, and across a corner of New Addington, the walk now says when you come onto the line of a Roman road, where those who keep it hold its line certain: “A Roman road is recorded here, “London to Hassocks and then Brighton?”, its line held certain to within 30 metres.”
+- A golf course, wood or school that the map draws in several pieces is now told beside each of them, where before it was told beside one: Addington Court Golf Club on both its sides, and the woods by Addington Hills.
 
 ### Under the hood
 
 - Digital Britannia's `Segment Confidence` is kept as each road's `certainty` (certain ±30 m, probable ±200 m, conjectured, no evidence), which the parser had dropped. Only a certain line is placed at a stop, within 30 m (`Narrator.oldRoadsAt`, `oldRoads` on the compiled place), told on coming onto it as a buried river is; the rest is still only for `look beyond`, which leaves out a road underfoot. The records are read again from the same v1 GeoPackage: the same 40 things, now graded. The prompt never sees it, so stored prose is unchanged. The backlog had called the London–Brighton road conjectured; by the data it is certain to Thornton Heath, then probable.
+- The site had not deployed since 15 November. A photograph titled “Purley” (#183) took the exact name from everything named for Purley, and it was taken outside the area, so Purley had no door and the Deploy build refused. A photograph is no longer a place a way is planned to, or a walk or an area begun at (`photo` on the room's thing, left out of `routeIndex`), so `route to Purley` goes to Purley again.
+- A multipolygon with several outer rings gives its facts at each (`outerEdges`), the same fact with one id, and `perception.ts` keeps the nearest; it had been told at the ring with most points alone. 84 places in Croydon change; prose written again for eight of the nine that lost it, the ninth no longer counting as busier.
+- The backlog's “What the map holds and the walk leaves out” is taken off: both halves went in on 2 November (#134).
 
 ## 2026-11-24
 

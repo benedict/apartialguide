@@ -58,15 +58,23 @@ export class Perception {
 			return m;
 		};
 		const near = [...this.factGrid.near(boxOf([at]))].sort((a, b) => a - b);
-		return near
+		const within = near
 			.map((i) => this.facts[i])
-			.filter((f) => {
-				const nearest = measure(f.geometry);
-				if (nearest.metres > f.reach) return false;
-				const key = f.subject;
-				if (!visible.has(key)) visible.set(key, !this.blocked(at, nearest.point, f.subject));
-				return visible.get(key);
-			});
+			.filter((f) => measure(f.geometry).metres <= f.reach);
+		// A fact told at several pieces, as of a wood cut by a road, is seen once, at the nearest.
+		const nearest = new Map<string, Fact>();
+		for (const f of within) {
+			const other = nearest.get(f.id);
+			if (!other || measure(f.geometry).metres < measure(other.geometry).metres)
+				nearest.set(f.id, f);
+		}
+		return within.filter((f) => {
+			const key = f.subject;
+			if (nearest.get(f.id) !== f) return false;
+			if (!visible.has(key))
+				visible.set(key, !this.blocked(at, measure(f.geometry).point, f.subject));
+			return visible.get(key);
+		});
 	}
 
 	private blocked(from: LatLon, to: LatLon, subject: string): boolean {
