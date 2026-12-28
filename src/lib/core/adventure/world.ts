@@ -38,6 +38,8 @@ export interface CompiledStop {
 	zones?: { name: string; kind: string; claims?: Record<string, string> }[];
 	/** The named rivers the map runs under the ground here, and how (`beneathAt`): told on coming onto one. */
 	beneath?: { name: string; how: string }[];
+	/** The old roads held certain to have run here (`oldRoadsAt`), by name: told on coming onto one. */
+	oldRoads?: string[];
 	/** The levels others keep on a grid here, such as the air as modelled for a year: told on looking. */
 	levels?: Level[];
 	/** What a closer look finds, if anything is hidden here. */
@@ -142,7 +144,7 @@ export interface AdventureWorld {
 	weatherAt?: { latitude: number; longitude: number };
 	/** The map's named rivers as courses, each place in the order it flows, to follow (`follow X`). */
 	rivers?: { name: string; points: { stop: StopId; hidden: boolean }[] }[];
-	/** What others keep beyond the map's edge, told only when the reader looks beyond. */
+	/** What others keep beyond the map's edge, told when the reader looks beyond. */
 	beyond?: Beyond[];
 }
 
@@ -160,6 +162,7 @@ export function compileWorld(
 		const transit = transitIn(inView);
 		const area = narrator.areaAt(stop.position);
 		const beneath = narrator.beneathAt(stop.position);
+		const oldRoads = narrator.oldRoadsAt(stop.position);
 		const levels = narrator.levelsAt(stop.position);
 		const zones = narrator
 			.zonesAt(stop.position)
@@ -202,6 +205,7 @@ export function compileWorld(
 				: {}),
 			...(zones.length ? { zones } : {}),
 			...(beneath.length ? { beneath } : {}),
+			...(oldRoads.length ? { oldRoads } : {}),
 			...(levels.length ? { levels } : {})
 		};
 	}
